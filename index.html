@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tempest — Weather Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛅</text></svg>">
+</head>
+<body>
+    <!-- Top Bar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <span class="logo">⛅ <span class="logo-text">Tempest</span></span>
+        </div>
+        <div class="topbar-center">
+            <div class="search-wrapper">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <input type="text" id="citySearch" data-i18n-placeholder="searchPlaceholder" placeholder="Search city..." autocomplete="off">
+                <div id="searchResults" class="search-results"></div>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <button id="geoBtn" class="icon-btn" title="My Location">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="8" opacity=".3"/></svg>
+            </button>
+            <button id="themeToggle" class="icon-btn" title="Toggle Theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <button id="langToggle" class="icon-btn lang-btn">
+                <span id="langLabel">EN</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Loading State -->
+        <div id="loadingState" class="loading-state">
+            <div class="loading-spinner"></div>
+            <p data-i18n="loading">Loading weather data...</p>
+        </div>
+
+        <!-- Weather Content (hidden until loaded) -->
+        <div id="weatherContent" class="weather-content" style="display:none;">
+
+            <!-- Current Weather Hero -->
+            <section class="hero-card glass-card">
+                <div class="hero-top">
+                    <div class="hero-location">
+                        <h1 id="cityName">—</h1>
+                        <p id="currentDate" class="hero-date"></p>
+                    </div>
+                    <div class="hero-temp-wrap">
+                        <span id="currentTemp" class="hero-temp">—</span>
+                        <span class="hero-unit">°C</span>
+                    </div>
+                </div>
+                <div class="hero-details">
+                    <div class="hero-icon-wrap">
+                        <span id="weatherIcon" class="weather-icon-lg">☀️</span>
+                        <span id="weatherDesc" class="weather-desc">—</span>
+                    </div>
+                    <div class="hero-stats">
+                        <div class="stat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                            <div>
+                                <span class="stat-val" id="humidity">—</span>
+                                <span class="stat-label" data-i18n="humidity">Humidity</span>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                            <div>
+                                <span class="stat-val" id="windSpeed">—</span>
+                                <span class="stat-label" data-i18n="wind">Wind</span>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+                            <div>
+                                <span class="stat-val" id="precipitation">—</span>
+                                <span class="stat-label" data-i18n="precip">Precip.</span>
+                            </div>
+                        </div>
+                        <div class="stat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                            <div>
+                                <span class="stat-val" id="feelsLike">—</span>
+                                <span class="stat-label" data-i18n="feelsLike">Feels like</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Hourly Forecast -->
+            <section class="section">
+                <h2 class="section-title" data-i18n="hourlyForecast">Hourly Forecast</h2>
+                <div class="hourly-scroll" id="hourlyContainer">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+
+            <!-- Maps Section -->
+            <section class="section">
+                <h2 class="section-title" data-i18n="weatherMaps">Weather Maps</h2>
+                <div class="maps-tabs">
+                    <button class="map-tab active" data-map="radar" data-i18n="radar">Radar</button>
+                    <button class="map-tab" data-map="wind" data-i18n="windMap">Wind</button>
+                    <button class="map-tab" data-map="temp" data-i18n="tempMap">Temperature</button>
+                    <button class="map-tab" data-map="rain" data-i18n="rainMap">Rain</button>
+                </div>
+                <div class="map-container glass-card">
+                    <div id="radarMap" class="map-view active"></div>
+                    <div id="windMap" class="map-view">
+                        <iframe id="windyFrame" src="" frameborder="0" allowfullscreen loading="lazy"></iframe>
+                    </div>
+                    <div id="tempMap" class="map-view">
+                        <iframe id="tempFrame" src="" frameborder="0" allowfullscreen loading="lazy"></iframe>
+                    </div>
+                    <div id="rainMap" class="map-view">
+                        <iframe id="rainFrame" src="" frameborder="0" allowfullscreen loading="lazy"></iframe>
+                    </div>
+                    <!-- Radar animation controls -->
+                    <div id="radarControls" class="radar-controls">
+                        <button id="radarPrev" class="radar-btn">⏮</button>
+                        <button id="radarPlay" class="radar-btn">▶️</button>
+                        <button id="radarNext" class="radar-btn">⏭</button>
+                        <span id="radarTimestamp" class="radar-time"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Daily Forecast -->
+            <section class="section">
+                <h2 class="section-title" data-i18n="dailyForecast">7-Day Forecast</h2>
+                <div class="daily-grid" id="dailyContainer">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer glass-card">
+        <p>Tempest — <span data-i18n="poweredBy">Powered by</span> <a href="https://open-meteo.com" target="_blank">Open-Meteo</a>, <a href="https://www.rainviewer.com" target="_blank">RainViewer</a> & <a href="https://www.windy.com" target="_blank">Windy</a> | <span data-i18n="developedBy">Developed by</span> <a href="https://www.wd5.com.ar/" target="_blank">WD5 Web Solutions</a></p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
